@@ -14,6 +14,7 @@ permissions:
 env:
   NDK_VERSION: 27.0.12077973
   JAVA_VERSION: 21
+  SHARK_ALLOW_EXPERIMENTAL: "true"
 
 jobs:
   build-native:
