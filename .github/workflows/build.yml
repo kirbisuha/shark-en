@@ -23,6 +23,7 @@ jobs:
     env:
       ANDROID_NDK_ROOT: /usr/local/lib/android/sdk/ndk/27.0.12077973
       ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/27.0.12077973
+      CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER: /usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android31-clang
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
