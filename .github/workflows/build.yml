@@ -1,0 +1,189 @@
+name: Build Shark-en
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NDK_VERSION: r28c
+  JAVA_VERSION: 21
+
+jobs:
+  build-native:
+    name: Build Native Libraries
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          target: aarch64-linux-android
+
+      - name: Install Android NDK
+        uses: android-actions/setup-android@v3
+        with:
+          ndk-version: ${{ env.NDK_VERSION }}
+
+      - name: Cache Cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            exploit/rust-kplant/target/
+            exploit/rust-k61821/target/
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
+
+      - name: Build rust-kplant (k66118, k61269, k61238, k61258, v2502)
+        working-directory: ./exploit/rust-kplant
+        run: |
+          for f in k66118 k61269 k61238 k61258 v2502; do
+            if grep -qE "^${f}[[:space:]]*=" Cargo.toml; then
+              echo "Building ${f}..."
+              CARGO_TARGET_DIR=target/${f} ANDROID_NDK_HOME=${ANDROID_NDK_HOME} \
+                cargo build --release --target aarch64-linux-android --no-default-features --features ${f}
+              cp target/${f}/aarch64-linux-android/release/kplant \
+                ../../app/app/src/main/jniLibs/arm64-v8a/lib${f}.so
+            else
+              echo "Skipping ${f}: feature not in Cargo.toml"
+            fi
+          done
+          chmod 755 ../../app/app/src/main/jniLibs/arm64-v8a/libk*.so ../../app/app/src/main/jniLibs/arm64-v8a/libv2502.so
+
+      - name: Build rust-k61821
+        working-directory: ./exploit/rust-k61821
+        run: |
+          CARGO_TARGET_DIR=target/k61821 ANDROID_NDK_HOME=${ANDROID_NDK_HOME} \
+            cargo build --release --target aarch64-linux-android
+          cp target/k61821/aarch64-linux-android/release/k61821 \
+            ../../app/app/src/main/jniLibs/arm64-v8a/libk61821.so
+          chmod 755 ../../app/app/src/main/jniLibs/arm64-v8a/libk61821.so
+
+      - name: Verify native libraries
+        run: |
+          echo "=== Native libraries built ==="
+          ls -la app/app/src/main/jniLibs/arm64-v8a/libk*.so app/app/src/main/jniLibs/arm64-v8a/libv2502.so
+          for lib in app/app/src/main/jniLibs/arm64-v8a/libk*.so app/app/src/main/jniLibs/arm64-v8a/libv2502.so; do
+            echo "--- $lib ---"
+            file "$lib"
+          done
+
+      - name: Upload native libraries
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-libs
+          path: app/app/src/main/jniLibs/arm64-v8a/libk*.so
+          retention-days: 7
+
+  build-apk:
+    name: Build APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: build-native
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Download native libraries
+        uses: actions/download-artifact@v4
+        with:
+          name: native-libs
+          path: app/app/src/main/jniLibs/arm64-v8a/
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: gradle
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          api-level: 34
+          ndk-version: ${{ env.NDK_VERSION }}
+          cmdline-tools-version: latest
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      - name: Make gradlew executable
+        run: chmod +x ./app/gradlew
+
+      - name: Build Debug APK
+        working-directory: ./app
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Build Release APK (unsigned)
+        working-directory: ./app
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: shark-en-debug-apk
+          path: app/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+
+      - name: Upload Release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: shark-en-release-apk
+          path: app/app/build/outputs/apk/release/app-release-unsigned.apk
+          retention-days: 30
+
+  release:
+    name: Create Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: build-apk
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    steps:
+      - name: Download Debug APK
+        uses: actions/download-artifact@v4
+        with:
+          name: shark-en-debug-apk
+          path: artifacts/
+
+      - name: Download Release APK
+        uses: actions/download-artifact@v4
+        with:
+          name: shark-en-release-apk
+          path: artifacts/
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/app-debug.apk
+            artifacts/app-release-unsigned.apk
+          generate_release_notes: true
+          draft: false
+          prerelease: false
