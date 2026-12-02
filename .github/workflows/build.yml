@@ -152,22 +152,11 @@ jobs:
         working-directory: ./app
         run: ./gradlew assembleDebug --no-daemon
 
-      - name: Build Release APK (unsigned)
-        working-directory: ./app
-        run: ./gradlew assembleRelease --no-daemon
-
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
           name: shark-en-debug-apk
           path: app/app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 30
-
-      - name: Upload Release APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: shark-en-release-apk
-          path: app/app/build/outputs/apk/release/app-release-unsigned.apk
           retention-days: 30
 
   release:
