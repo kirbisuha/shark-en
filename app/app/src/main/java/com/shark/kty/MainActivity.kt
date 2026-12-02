@@ -3005,7 +3005,7 @@ class MainActivity : ComponentActivity() {
         return when {
             identity.contains("ANNIBALE") -> ExploitKind.CVE66118_ANNIBALE
             identity.contains("ONYX") || identity.contains("F7") -> ExploitKind.CVE66118_F7
-            identity.contains("RODIN") || identity.contains("X7") -> ExploitKind.CVE66118_X7PRO
+            identity.contains("RODIN") || identity.contains("X7") || identity.contains("GLOBAL") -> ExploitKind.CVE66118_X7PRO
             else -> ExploitKind.CVE66118_HYPEROS4
         }
     }
@@ -3070,6 +3070,7 @@ class MainActivity : ComponentActivity() {
             "6.6.118-android15-8-ge56cf6b09cca-ab15511674-4k" to ExploitKind.CVE66118,
             "6.6.118-android15-8-gc4127a25dcf3-ab15863337-4k" to ExploitKind.CVE66118,
             "6.6.118-android15-8-g0908354dac1b-ab16143355-4k" to ExploitKind.CVE66118_HYPEROS4,
+            "6.6.89-android15-8-g8e4be6b47e40-ab14134548-4k" to ExploitKind.CVE66118_HYPEROS4,
             "6.6.118-android15-8-gb1422e39c313-abogki552867473-4k" to ExploitKind.CVE66118,
             "6.6.118-android15-8-gb9cc6ec16bc8-abogki536571621-4k" to ExploitKind.CVE66118,
             "6.6.118-android15-8-gc901ea41aa32-ab15981388-4k" to ExploitKind.CVE66118,
