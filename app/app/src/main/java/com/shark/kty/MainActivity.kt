@@ -2785,7 +2785,7 @@ class MainActivity : ComponentActivity() {
                     ExploitKind.CVE61258_X300PRO -> arrayOf("$nativeDir/libv2502.so", "run")
                     ExploitKind.CVE66118 -> arrayOf("$nativeDir/libk66118.so", "run")
                     ExploitKind.CVE66118_X8PROMAX -> arrayOf("$nativeDir/libk66118.so", "run")
-                    ExploitKind.CVE66118_X7PRO -> arrayOf("$nativeDir/libk66118.so", "--probe")  // PROBE MODE for timer discovery
+                    ExploitKind.CVE66118_X7PRO -> arrayOf("$nativeDir/libk66118.so", "probe")  // PROBE MODE for timer discovery
                     ExploitKind.CVE66118_F7 -> arrayOf("$nativeDir/libk66118.so", "run")
                     ExploitKind.CVE66118_HYPEROS4 -> arrayOf("$nativeDir/libk66118.so", "run")
                     ExploitKind.CVE66118_ANNIBALE -> arrayOf("$nativeDir/libk66118.so", "run")
